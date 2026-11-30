@@ -1,0 +1,6 @@
+{
+  "name": "SiteForge — Visual Website Builder",
+  "description": "A local-first visual website builder with drag-and-drop layout editing, responsive breakpoints, code inspection, and standalone ZIP website export.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
