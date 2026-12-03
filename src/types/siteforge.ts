@@ -258,3 +258,9 @@ export interface AutosaveState {
   lastSavedAt: string | null;
   lastError: string | null;
 }
+
+export interface ClipboardElementPayload {
+  format: 'siteforge/elements-v1';
+  copiedAt: string;
+  elements: SiteElement[];
+}
