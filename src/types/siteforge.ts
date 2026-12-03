@@ -76,6 +76,13 @@ export interface NavItem {
   children?: { id: string; label: string; href: string }[];
 }
 
+export interface FormValidationRule {
+  minLength?: number;
+  maxLength?: number;
+  pattern?: string;
+  errorMessage?: string;
+}
+
 export interface FormFieldConfig {
   fieldType: 'text' | 'email' | 'number' | 'select' | 'checkbox' | 'radio' | 'textarea' | 'submit';
   label: string;
@@ -83,6 +90,7 @@ export interface FormFieldConfig {
   placeholder?: string;
   required?: boolean;
   options?: string[];
+  validation?: FormValidationRule;
 }
 
 export interface ElementInteraction {
