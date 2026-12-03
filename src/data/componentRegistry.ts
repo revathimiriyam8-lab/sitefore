@@ -28,6 +28,28 @@ const ELEMENT_PROP_SCHEMAS: Partial<Record<ElementType, ComponentPropSchema[]>> 
   ],
 };
 
+const SEMANTIC_TAG_OPTIONS: Partial<Record<ElementType, string[]>> = {
+  section: ['section', 'main', 'article', 'aside'],
+  container: ['div', 'main', 'aside', 'figure'],
+  card: ['article', 'section', 'div'],
+  heading: ['h1', 'h2', 'h3', 'h4'],
+  navbar: ['header', 'nav'],
+  footer: ['footer'],
+};
+
+export function resolveSemanticTag(
+  type: ElementType,
+  requestedTag?: string,
+  defaultTag = 'div'
+): string {
+  const allowed = SEMANTIC_TAG_OPTIONS[type];
+  if (!allowed || allowed.length === 0) return defaultTag;
+  if (requestedTag && allowed.includes(requestedTag)) {
+    return requestedTag;
+  }
+  return allowed[0];
+}
+
 export function getElementPropSchema(type: ElementType): ComponentPropSchema[] {
   return ELEMENT_PROP_SCHEMAS[type] ?? [];
 }
@@ -38,6 +60,7 @@ export function buildComponentRegistry(
   const registry = new Map<string, ComponentRegistryEntry>();
   for (const def of library) {
     const sample = def.create();
+    const semanticTags = SEMANTIC_TAG_OPTIONS[sample.type];
     registry.set(def.id, {
       id: def.id,
       type: sample.type,
@@ -45,7 +68,7 @@ export function buildComponentRegistry(
       label: def.label,
       description: def.description,
       acceptsChildren: canAcceptChildren(sample.type),
-      allowedTags: [sample.tag],
+      allowedTags: semanticTags && semanticTags.length > 0 ? [...semanticTags] : [sample.tag],
       propSchema: getElementPropSchema(sample.type),
       create: def.create,
     });

@@ -4,6 +4,7 @@ import {
   buildComponentRegistry,
   getComponentDefinition,
   getElementPropSchema,
+  resolveSemanticTag,
   searchComponentDefinitions,
 } from '../../data/componentRegistry.ts';
 import { COMPONENT_LIBRARY } from '../../data/components.ts';
@@ -35,5 +36,13 @@ describe('componentRegistry', () => {
     const headingSchema = getElementPropSchema('heading');
     assert.ok(headingSchema.some((field) => field.key === 'tag'));
     assert.deepEqual(getElementPropSchema('divider'), []);
+  });
+
+  it('resolves valid semantic HTML tags and falls back safely for disallowed tags', () => {
+    assert.equal(resolveSemanticTag('section', 'article'), 'article');
+    assert.equal(resolveSemanticTag('section', 'script'), 'section');
+    assert.equal(resolveSemanticTag('navbar', 'nav'), 'nav');
+    assert.ok(getComponentDefinition('semantic-article'));
+    assert.ok(getComponentDefinition('semantic-aside'));
   });
 });
