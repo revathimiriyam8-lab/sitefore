@@ -12,6 +12,7 @@ import {
   Unlock,
 } from 'lucide-react';
 import { GENERATED_IMAGES, makeFormField } from '../data/components.ts';
+import { sanitizeElementStylePatch } from '../engine/cssValidation.ts';
 import { hasBreakpointOverrides } from '../engine/responsiveBreakpoints.ts';
 import { createId, resolveEffectiveStyle } from '../engine/treeOps.ts';
 import {
@@ -82,7 +83,9 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
 
   function patchStyle(patch: Partial<ElementStyle>) {
     if (isLocked) return;
-    onUpdateStyle(selectedElement!.id, patch);
+    const sanitized = sanitizeElementStylePatch(patch);
+    if (Object.keys(sanitized).length === 0) return;
+    onUpdateStyle(selectedElement!.id, sanitized);
   }
 
   function updateInteraction(patch: Partial<ElementInteraction>) {
