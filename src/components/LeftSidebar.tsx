@@ -27,6 +27,7 @@ import {
   GENERATED_IMAGES,
   THEME_PRESETS,
 } from '../data/components.ts';
+import { buildComponentGalleryDocs } from '../engine/componentDocs.ts';
 import {
   ComponentCategory,
   CustomComponent,
@@ -117,6 +118,8 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
   const [renamingAssetFile, setRenamingAssetFile] = useState<string | null>(null);
   const [assetNameDraft, setAssetNameDraft] = useState('');
   const assetInputRef = useRef<HTMLInputElement>(null);
+
+  const totalGalleryCount = useMemo(() => buildComponentGalleryDocs().length, []);
 
   const filteredComponents = useMemo(
     () => searchComponentDefinitions(compSearch, activeCategory),
@@ -327,7 +330,12 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
         {activeTab === 'components' && (
           <div className="flex-1 flex flex-col overflow-hidden">
             <div className="p-3 border-b border-[#F0EBF8] space-y-2.5">
-              <div className="text-xs font-bold text-[#1F1B29]">Component Library</div>
+              <div className="flex items-center justify-between text-xs font-bold text-[#1F1B29]">
+                <span>Component Library</span>
+                <span className="text-[10px] font-mono font-medium text-[#7C738F]">
+                  {filteredComponents.length}/{totalGalleryCount}
+                </span>
+              </div>
               <div className="relative">
                 <Search className="w-3.5 h-3.5 text-[#7C738F] absolute left-2.5 top-1/2 -translate-y-1/2" />
                 <input
