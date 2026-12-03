@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { computeResizedDimensions, type ResizeAxis } from '../engine/canvasGeometry.ts';
 import { formatSpacingOverlay, generateRulerTicks } from '../engine/canvasRulers.ts';
+import { canInlineEditElement, sanitizeInlineText } from '../engine/inlineEdit.ts';
 import {
   buildCanvasStageTransform,
   clampPanOffset,
@@ -73,7 +74,6 @@ interface ContextMenuState {
   elementId: string;
 }
 
-const INLINE_EDITABLE_TYPES = new Set(['heading', 'paragraph', 'button', 'link']);
 const RESIZABLE_TYPES = new Set(['image', 'container', 'card', 'form', 'button']);
 
 export const VisualCanvas: React.FC<VisualCanvasProps> = ({
@@ -268,7 +268,7 @@ export const VisualCanvas: React.FC<VisualCanvasProps> = ({
       },
       onDoubleClick: (e: React.MouseEvent) => {
         e.stopPropagation();
-        if (!el.locked && INLINE_EDITABLE_TYPES.has(el.type)) {
+        if (canInlineEditElement(el)) {
           setEditingId(el.id);
         }
       },
@@ -537,7 +537,7 @@ export const VisualCanvas: React.FC<VisualCanvasProps> = ({
     }
 
     // 5. Inline Editable Leaf Elements (Heading, Paragraph, Button, Link)
-    if (INLINE_EDITABLE_TYPES.has(el.type) && el.children.length === 0) {
+    if (canInlineEditElement({ ...el, locked: false })) {
       const Tag = (
         el.type === 'heading'
           ? (el.tag as 'h1' | 'h2' | 'h3' | 'h4') || 'h2'
@@ -562,16 +562,32 @@ export const VisualCanvas: React.FC<VisualCanvasProps> = ({
               suppressContentEditableWarning
               autoFocus
               onClick={(e) => e.stopPropagation()}
+              onPaste={(e) => {
+                e.preventDefault();
+                const plain = sanitizeInlineText(e.clipboardData.getData('text/plain'), '');
+                if (plain) {
+                  document.execCommand('insertText', false, plain);
+                }
+              }}
               onBlur={(e) => {
-                onUpdateElementContent(el.id, e.currentTarget.textContent || '');
+                const nextText = sanitizeInlineText(
+                  e.currentTarget.textContent || '',
+                  el.content || ''
+                );
+                onUpdateElementContent(el.id, nextText);
                 setEditingId(null);
               }}
               onKeyDown={(e) => {
                 if (e.key === 'Escape') {
+                  e.stopPropagation();
                   setEditingId(null);
                 } else if (e.key === 'Enter' && el.type !== 'paragraph') {
                   e.preventDefault();
-                  onUpdateElementContent(el.id, e.currentTarget.textContent || '');
+                  const nextText = sanitizeInlineText(
+                    e.currentTarget.textContent || '',
+                    el.content || ''
+                  );
+                  onUpdateElementContent(el.id, nextText);
                   setEditingId(null);
                 }
               }}
