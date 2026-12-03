@@ -14,6 +14,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { computeResizedDimensions, type ResizeAxis } from '../engine/canvasGeometry.ts';
+import { formatSpacingOverlay, generateRulerTicks } from '../engine/canvasRulers.ts';
 import {
   buildCanvasStageTransform,
   clampPanOffset,
@@ -108,6 +109,11 @@ export const VisualCanvas: React.FC<VisualCanvasProps> = ({
     if (breakpoint === 'desktop') return '100%';
     return `${project.breakpoints[breakpoint]}px`;
   }, [breakpoint, project.breakpoints]);
+
+  const rulerTicks = useMemo(
+    () => (showOutlines ? generateRulerTicks(project.breakpoints[breakpoint], 40, 5) : []),
+    [showOutlines, project.breakpoints, breakpoint]
+  );
 
   const themeVars = useMemo(
     () =>
@@ -209,6 +215,7 @@ export const VisualCanvas: React.FC<VisualCanvasProps> = ({
     if (el.hidden) return null;
 
     const effectiveStyle = resolveEffectiveStyle(el, breakpoint);
+    const spacingBadge = showOutlines ? formatSpacingOverlay(effectiveStyle) : null;
     const isSelected = selectedId === el.id;
     const isEditing = editingId === el.id;
     const isDropTarget = dropHint?.targetId === el.id;
@@ -300,6 +307,11 @@ export const VisualCanvas: React.FC<VisualCanvasProps> = ({
         className="absolute -top-7 left-0 z-30 flex items-center gap-0.5 bg-[#6D28D9] text-white rounded-t-md px-1.5 py-0.5 text-[10px] font-medium shadow-sm whitespace-nowrap select-none"
       >
         <span className="pr-1.5 font-semibold">{el.name}</span>
+        {spacingBadge && (
+          <span className="mr-1 px-1 rounded bg-white/15 text-[9px] font-mono">
+            {spacingBadge}
+          </span>
+        )}
         {hasBreakpointOverrides(el, breakpoint) && (
           <span className="mr-1 px-1 rounded bg-white/20 text-[9px] uppercase">{breakpoint}</span>
         )}
@@ -630,6 +642,28 @@ export const VisualCanvas: React.FC<VisualCanvasProps> = ({
           }}
           className="min-h-[780px] rounded-xl border border-[#DDD5EA] shadow-sm transition-all duration-200 overflow-visible relative"
         >
+          {showOutlines && rulerTicks.length > 0 && (
+            <div
+              aria-hidden="true"
+              className="sf-canvas-ruler relative h-5 border-b border-[#E6E0F0] bg-[#FAF8FD] overflow-hidden select-none rounded-t-xl"
+            >
+              {rulerTicks.map((tick) => (
+                <span
+                  key={tick.offsetPx}
+                  style={{ left: `${tick.offsetPx}px` }}
+                  className={`absolute bottom-0 border-l ${
+                    tick.major ? 'h-3 border-[#B9A8D9]' : 'h-1.5 border-[#DDD5EA]'
+                  }`}
+                >
+                  {tick.label && (
+                    <span className="absolute -top-2.5 left-1 text-[9px] font-mono text-[#7C738F]">
+                      {tick.label}
+                    </span>
+                  )}
+                </span>
+              ))}
+            </div>
+          )}
           {dropHint && (
             <div className="pointer-events-none sticky top-2 z-40 flex justify-center">
               <span className="px-2.5 py-1 rounded-full bg-[#BE185D] text-white text-[11px] font-semibold shadow-sm">
