@@ -13,6 +13,7 @@ import {
 import { toApiErrorPayload } from './src/engine/apiErrors.ts';
 import { collectElementImages, countTreeElements } from './src/engine/treeOps.ts';
 import { isValidSiteProject } from './src/engine/treeValidation.ts';
+import { parseRuntimeConfig } from './src/server/envConfig.ts';
 import {
   ALLOWED_IMAGE_EXTS,
   getProjectPaths as resolveProjectPaths,
@@ -27,10 +28,11 @@ import {
 import { WEBSITE_TEMPLATES } from './src/data/templates.ts';
 import { ProjectAsset, ProjectBackup, ProjectSummary, SiteProject } from './src/types/siteforge.ts';
 
-const PORT = Number(process.env.PORT) || 3000;
-const ROOT_DIR = process.cwd();
-const PROJECTS_DIR = path.resolve(ROOT_DIR, 'SiteForgeProjects');
-const BUILTIN_IMAGES_DIR = path.resolve(ROOT_DIR, 'src', 'assets', 'images');
+const runtimeConfig = parseRuntimeConfig();
+const PORT = runtimeConfig.port;
+const ROOT_DIR = runtimeConfig.rootDir;
+const PROJECTS_DIR = runtimeConfig.projectsDir;
+const BUILTIN_IMAGES_DIR = runtimeConfig.builtinImagesDir;
 
 function ensureDir(dirPath: string) {
   if (!fs.existsSync(dirPath)) {
@@ -112,7 +114,7 @@ async function startServer() {
   seedStarterProjectsIfEmpty();
 
   const app = express();
-  app.use(express.json({ limit: '12mb' }));
+  app.use(express.json({ limit: `${runtimeConfig.maxBodyMb}mb` }));
   app.use((err: unknown, _req: Request, res: Response, next: NextFunction) => {
     if (err instanceof SyntaxError) {
       return sendError(res, err, 400);
