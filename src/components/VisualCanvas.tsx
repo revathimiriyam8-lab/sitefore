@@ -15,6 +15,14 @@ import {
 } from 'lucide-react';
 import { computeResizedDimensions, type ResizeAxis } from '../engine/canvasGeometry.ts';
 import {
+  buildCanvasStageTransform,
+  clampPanOffset,
+  clampZoomPercent,
+  stepZoomPercent,
+  ZOOM_PRESETS,
+  type PanOffset,
+} from '../engine/canvasViewport.ts';
+import {
   formatDropIndicatorLabel,
   resolveCanvasDropHint,
   resolveParentSelection,
@@ -93,6 +101,7 @@ export const VisualCanvas: React.FC<VisualCanvasProps> = ({
   const [dropHint, setDropHint] = useState<CanvasDropHint | null>(null);
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
   const [zoom, setZoom] = useState<number>(100);
+  const [panOffset, setPanOffset] = useState<PanOffset>({ x: 0, y: 0 });
   const dragSourceIdRef = useRef<string | null>(null);
 
   const canvasWidthPx = useMemo(() => {
@@ -596,7 +605,7 @@ export const VisualCanvas: React.FC<VisualCanvasProps> = ({
           style={{
             width: canvasWidthPx,
             maxWidth: '100%',
-            transform: zoom !== 100 ? `scale(${zoom / 100})` : undefined,
+            transform: buildCanvasStageTransform(zoom, panOffset),
             transformOrigin: 'top center',
             ...themeVars,
             backgroundColor: project.theme.background,
@@ -693,16 +702,48 @@ export const VisualCanvas: React.FC<VisualCanvasProps> = ({
 
         <span className="h-4 w-px bg-[#E6E0F0]" />
 
-        <select
-          aria-label="Canvas zoom"
-          value={zoom}
-          onChange={(e) => setZoom(Number(e.target.value))}
-          className="text-xs font-mono tabular-nums text-[#1F1B29] bg-transparent focus:outline-none cursor-pointer"
-        >
-          <option value={75}>75%</option>
-          <option value={90}>90%</option>
-          <option value={100}>100%</option>
-        </select>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            aria-label="Zoom out"
+            onClick={() => setZoom((z) => stepZoomPercent(z, 'out'))}
+            className="px-1.5 py-0.5 rounded text-xs font-semibold text-[#5D556E] hover:bg-[#F3EEFE] cursor-pointer"
+          >
+            -
+          </button>
+          <select
+            aria-label="Canvas zoom"
+            value={zoom}
+            onChange={(e) => setZoom(clampZoomPercent(Number(e.target.value)))}
+            className="text-xs font-mono tabular-nums text-[#1F1B29] bg-transparent focus:outline-none cursor-pointer"
+          >
+            {ZOOM_PRESETS.map((preset) => (
+              <option key={preset} value={preset}>
+                {preset}%
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            aria-label="Zoom in"
+            onClick={() => setZoom((z) => stepZoomPercent(z, 'in'))}
+            className="px-1.5 py-0.5 rounded text-xs font-semibold text-[#5D556E] hover:bg-[#F3EEFE] cursor-pointer"
+          >
+            +
+          </button>
+          {(zoom !== 100 || panOffset.x !== 0 || panOffset.y !== 0) && (
+            <button
+              type="button"
+              onClick={() => {
+                setZoom(100);
+                setPanOffset(clampPanOffset({ x: 0, y: 0 }));
+              }}
+              className="px-1.5 py-0.5 rounded text-[11px] font-medium text-[#6D28D9] hover:bg-[#F3EEFE] cursor-pointer"
+            >
+              Reset
+            </button>
+          )}
+        </div>
 
         <span className="h-4 w-px bg-[#E6E0F0]" />
 
