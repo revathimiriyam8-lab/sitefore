@@ -1,4 +1,4 @@
-import express from 'express';
+import express, { type NextFunction, type Request, type Response } from 'express';
 import fs from 'fs';
 import path from 'path';
 import JSZip from 'jszip';
@@ -10,6 +10,7 @@ import {
   generateProjectCss,
   generateProjectJs,
 } from './src/engine/codeGenerator.ts';
+import { toApiErrorPayload } from './src/engine/apiErrors.ts';
 import { collectElementImages, countTreeElements } from './src/engine/treeOps.ts';
 import { isValidSiteProject } from './src/engine/treeValidation.ts';
 import {
@@ -35,6 +36,11 @@ function ensureDir(dirPath: string) {
   if (!fs.existsSync(dirPath)) {
     fs.mkdirSync(dirPath, { recursive: true });
   }
+}
+
+function sendError(res: Response, err: unknown, fallbackStatus = 400) {
+  const payload = toApiErrorPayload(err, fallbackStatus);
+  return res.status(payload.status).json(payload);
 }
 
 function getProjectPaths(slug: string) {
@@ -107,6 +113,12 @@ async function startServer() {
 
   const app = express();
   app.use(express.json({ limit: '12mb' }));
+  app.use((err: unknown, _req: Request, res: Response, next: NextFunction) => {
+    if (err instanceof SyntaxError) {
+      return sendError(res, err, 400);
+    }
+    return next(err);
+  });
 
   // 1. List local projects
   app.get('/api/projects', (_req, res) => {
@@ -148,7 +160,7 @@ async function startServer() {
       summaries.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
       res.json({ projects: summaries, storageDir: 'SiteForgeProjects/' });
     } catch (err) {
-      res.status(500).json({ error: (err as Error).message });
+      sendError(res, err, 500);
     }
   });
 
@@ -171,7 +183,7 @@ async function startServer() {
       writeProjectToDisk(project);
       res.status(201).json({ project });
     } catch (err) {
-      res.status(400).json({ error: (err as Error).message });
+      sendError(res, err, 400);
     }
   });
 
@@ -200,7 +212,7 @@ async function startServer() {
       writeProjectToDisk(imported);
       res.status(201).json({ project: imported });
     } catch (err) {
-      res.status(400).json({ error: (err as Error).message });
+      sendError(res, err, 400);
     }
   });
 
@@ -213,7 +225,7 @@ async function startServer() {
       const backups = listProjectBackups(slug);
       res.json({ project, backups });
     } catch (err) {
-      res.status(400).json({ error: (err as Error).message });
+      sendError(res, err, 400);
     }
   });
 
@@ -233,7 +245,7 @@ async function startServer() {
       writeProjectToDisk(updated);
       res.json({ project: updated });
     } catch (err) {
-      res.status(400).json({ error: (err as Error).message });
+      sendError(res, err, 400);
     }
   });
 
@@ -281,7 +293,7 @@ async function startServer() {
       writeProjectToDisk(duplicated);
       res.status(201).json({ project: duplicated });
     } catch (err) {
-      res.status(400).json({ error: (err as Error).message });
+      sendError(res, err, 400);
     }
   });
 
@@ -299,7 +311,7 @@ async function startServer() {
       writeProjectToDisk(project);
       res.json({ project });
     } catch (err) {
-      res.status(400).json({ error: (err as Error).message });
+      sendError(res, err, 400);
     }
   });
 
@@ -311,7 +323,7 @@ async function startServer() {
       fs.rmSync(paths.dir, { recursive: true, force: true });
       res.json({ deleted: true });
     } catch (err) {
-      res.status(400).json({ error: (err as Error).message });
+      sendError(res, err, 400);
     }
   });
 
@@ -328,7 +340,7 @@ async function startServer() {
       fs.writeFileSync(backupPath, JSON.stringify(project, null, 2), 'utf-8');
       res.status(201).json({ backups: listProjectBackups(paths.slug) });
     } catch (err) {
-      res.status(400).json({ error: (err as Error).message });
+      sendError(res, err, 400);
     }
   });
 
@@ -352,7 +364,7 @@ async function startServer() {
       writeProjectToDisk(restored);
       res.json({ project: restored, backups: listProjectBackups(paths.slug) });
     } catch (err) {
-      res.status(400).json({ error: (err as Error).message });
+      sendError(res, err, 400);
     }
   });
 
@@ -409,7 +421,7 @@ async function startServer() {
       writeProjectToDisk(project);
       res.status(201).json({ asset, project });
     } catch (err) {
-      res.status(400).json({ error: (err as Error).message });
+      sendError(res, err, 400);
     }
   });
 
@@ -430,7 +442,7 @@ async function startServer() {
       res.setHeader('Content-Security-Policy', "default-src 'none'; img-src 'self'");
       res.sendFile(filePath);
     } catch (err) {
-      res.status(400).json({ error: (err as Error).message });
+      sendError(res, err, 400);
     }
   });
 
@@ -452,7 +464,7 @@ async function startServer() {
       writeProjectToDisk(project);
       res.json({ project });
     } catch (err) {
-      res.status(400).json({ error: (err as Error).message });
+      sendError(res, err, 400);
     }
   });
 
@@ -473,7 +485,7 @@ async function startServer() {
       }
       res.json({ deleted: true, project });
     } catch (err) {
-      res.status(400).json({ error: (err as Error).message });
+      sendError(res, err, 400);
     }
   });
 
@@ -567,7 +579,7 @@ async function startServer() {
       res.setHeader('Content-Disposition', `attachment; filename="${paths.slug}-website.zip"`);
       res.send(zipBuffer);
     } catch (err) {
-      res.status(500).json({ error: (err as Error).message });
+      sendError(res, err, 500);
     }
   });
 
