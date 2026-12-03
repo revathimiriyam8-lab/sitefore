@@ -16,6 +16,7 @@ import {
 import { getElementAriaLabel, getNextTreeNavigationId } from '../engine/canvasA11y.ts';
 import { computeResizedDimensions, type ResizeAxis } from '../engine/canvasGeometry.ts';
 import { formatSpacingOverlay, generateRulerTicks } from '../engine/canvasRulers.ts';
+import { themeToCssVariables } from '../engine/designTokens.ts';
 import { canInlineEditElement, sanitizeInlineText } from '../engine/inlineEdit.ts';
 import {
   buildCanvasStageTransform,
@@ -117,20 +118,7 @@ export const VisualCanvas: React.FC<VisualCanvasProps> = ({
   );
 
   const themeVars = useMemo(
-    () =>
-      ({
-        '--sf-primary': project.theme.primary,
-        '--sf-secondary': project.theme.secondary,
-        '--sf-accent': project.theme.accent,
-        '--sf-bg': project.theme.background,
-        '--sf-surface': project.theme.surface,
-        '--sf-text': project.theme.text,
-        '--sf-muted': project.theme.mutedText,
-        '--sf-border': project.theme.border,
-        '--sf-font-heading': project.theme.headingFont,
-        '--sf-font-body': project.theme.bodyFont,
-        '--sf-radius': project.theme.borderRadius,
-      }) as React.CSSProperties,
+    () => themeToCssVariables(project.theme) as unknown as React.CSSProperties,
     [project.theme]
   );
 
