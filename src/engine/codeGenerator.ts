@@ -6,6 +6,7 @@ import {
   SitePage,
   SiteProject,
 } from '../types/siteforge.ts';
+import { sanitizeUrlStrict } from './attributeSanitizer.ts';
 import { buildSeoMetaTags } from './pageSeo.ts';
 
 export function escapeHtml(str: string): string {
@@ -18,18 +19,7 @@ export function escapeHtml(str: string): string {
 }
 
 export function sanitizeUrl(raw: string | undefined, fallback = '#'): string {
-  if (!raw) return fallback;
-  const trimmed = raw.trim();
-  if (!trimmed) return fallback;
-  const lower = trimmed.toLowerCase();
-  if (
-    lower.startsWith('javascript:') ||
-    lower.startsWith('vbscript:') ||
-    (lower.startsWith('data:') && !lower.startsWith('data:image/'))
-  ) {
-    return fallback;
-  }
-  return trimmed;
+  return sanitizeUrlStrict(raw, fallback);
 }
 
 function camelToKebab(prop: string): string {
