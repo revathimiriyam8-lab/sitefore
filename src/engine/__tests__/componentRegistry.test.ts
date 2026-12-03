@@ -45,4 +45,13 @@ describe('componentRegistry', () => {
     assert.ok(getComponentDefinition('semantic-article'));
     assert.ok(getComponentDefinition('semantic-aside'));
   });
+
+  it('includes advanced layout primitives with child-accepting containers', () => {
+    const registry = buildComponentRegistry();
+    for (const id of ['stack-row', 'grid-3', 'split-asymmetric']) {
+      const entry = registry.get(id);
+      assert.ok(entry, `Missing layout primitive ${id}`);
+      assert.equal(entry.acceptsChildren, true);
+    }
+  });
 });
