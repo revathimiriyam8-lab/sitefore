@@ -13,6 +13,7 @@ import {
   Tablet,
   Trash2,
 } from 'lucide-react';
+import { getElementAriaLabel, getNextTreeNavigationId } from '../engine/canvasA11y.ts';
 import { computeResizedDimensions, type ResizeAxis } from '../engine/canvasGeometry.ts';
 import { formatSpacingOverlay, generateRulerTicks } from '../engine/canvasRulers.ts';
 import { canInlineEditElement, sanitizeInlineText } from '../engine/inlineEdit.ts';
@@ -252,6 +253,8 @@ export const VisualCanvas: React.FC<VisualCanvasProps> = ({
 
     const commonProps = {
       'data-sf-element-id': el.id,
+      'aria-label': getElementAriaLabel(el),
+      'aria-selected': isSelected,
       tabIndex: isEditing ? undefined : 0,
       draggable: !el.locked && !isEditing,
       onClick: (e: React.MouseEvent) => {
@@ -264,6 +267,22 @@ export const VisualCanvas: React.FC<VisualCanvasProps> = ({
         if (e.key === 'Escape') {
           e.stopPropagation();
           onSelectElement(resolveParentSelection(page.elements, el.id));
+        } else if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          e.stopPropagation();
+          onSelectElement(getNextTreeNavigationId(page.elements, el.id, 'next'));
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          e.stopPropagation();
+          onSelectElement(getNextTreeNavigationId(page.elements, el.id, 'prev'));
+        } else if (e.key === 'Home') {
+          e.preventDefault();
+          e.stopPropagation();
+          onSelectElement(getNextTreeNavigationId(page.elements, el.id, 'first'));
+        } else if (e.key === 'End') {
+          e.preventDefault();
+          e.stopPropagation();
+          onSelectElement(getNextTreeNavigationId(page.elements, el.id, 'last'));
         }
       },
       onDoubleClick: (e: React.MouseEvent) => {
