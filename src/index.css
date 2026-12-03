@@ -90,6 +90,14 @@
   font-variant-numeric: tabular-nums;
 }
 
+.sf-inspector-override-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background-color: #2563eb;
+  display: inline-block;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
