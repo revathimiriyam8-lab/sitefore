@@ -365,7 +365,7 @@ export function generatePageHtml(
   <link rel="stylesheet" href="${cssPath}" />
 </head>
 <body>
-  <main class="sf-page-root">
+  <main id="main-content" class="sf-page-root">
 ${bodyHtml}
   </main>
   <script src="${jsPath}" defer></script>
@@ -903,7 +903,7 @@ ${css}
   </style>
 </head>
 <body>
-  <main class="sf-page-root">
+  <main id="main-content" class="sf-page-root">
 ${bodyHtml}
   </main>
   <script>
