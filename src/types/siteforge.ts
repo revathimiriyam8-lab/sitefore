@@ -95,6 +95,7 @@ export interface ElementInteraction {
 
 export interface SiteElement {
   id: string;
+  symbolId?: string;
   name: string;
   type: ElementType;
   tag: string;
