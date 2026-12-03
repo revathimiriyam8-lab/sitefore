@@ -264,3 +264,19 @@ export interface ClipboardElementPayload {
   copiedAt: string;
   elements: SiteElement[];
 }
+
+export type ShortcutActionId =
+  | 'save'
+  | 'undo'
+  | 'redo'
+  | 'duplicate'
+  | 'delete';
+
+export interface ShortcutBinding {
+  action: ShortcutActionId;
+  key: string;
+  mod?: boolean;
+  shift?: boolean;
+  allowInInput?: boolean;
+  label: string;
+}
