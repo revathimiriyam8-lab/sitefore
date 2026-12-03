@@ -40,6 +40,7 @@ import {
   undoHistory,
 } from '../engine/history.ts';
 import { resolveNextSelectionAfterDelete } from '../engine/canvasInteraction.ts';
+import { sanitizeLayoutStylePatch, validateContainerNesting } from '../engine/layoutConstraints.ts';
 import {
   addPageToProject,
   deletePageFromProject,
@@ -240,7 +241,12 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
     const def = COMPONENT_LIBRARY.find((c) => c.id === componentId);
     if (!def) return;
     const newEl = def.create();
-    updateActivePageElements((els) => insertElementAt(els, targetId, pos, newEl));
+    const targetEl = targetId ? findElementById(activePage.elements, targetId) : null;
+    const resolvedPos =
+      pos === 'inside' && targetEl && !validateContainerNesting(targetEl.type, newEl.type).allowed
+        ? 'after'
+        : pos;
+    updateActivePageElements((els) => insertElementAt(els, targetId, resolvedPos, newEl));
     setSelectedId(newEl.id);
     setMode('design');
   }
@@ -256,7 +262,8 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
     setMode('design');
   }
 
-  function handleUpdateStyle(id: string, patch: Partial<ElementStyle>) {
+  function handleUpdateStyle(id: string, rawPatch: Partial<ElementStyle>) {
+    const patch = sanitizeLayoutStylePatch(rawPatch);
     updateActivePageElements((els) =>
       updateElementById(els, id, (el) => {
         if (breakpoint === 'desktop') {
