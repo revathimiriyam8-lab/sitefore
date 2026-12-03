@@ -21,9 +21,9 @@ import {
   Unlock,
   Upload,
 } from 'lucide-react';
+import { searchComponentDefinitions } from '../data/componentRegistry.ts';
 import {
   COMPONENT_CATEGORIES,
-  COMPONENT_LIBRARY,
   GENERATED_IMAGES,
   THEME_PRESETS,
 } from '../data/components.ts';
@@ -118,18 +118,10 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
   const [assetNameDraft, setAssetNameDraft] = useState('');
   const assetInputRef = useRef<HTMLInputElement>(null);
 
-  const filteredComponents = useMemo(() => {
-    const q = compSearch.trim().toLowerCase();
-    return COMPONENT_LIBRARY.filter((c) => {
-      const catMatch = activeCategory === 'All' || c.category === activeCategory;
-      const textMatch =
-        !q ||
-        c.label.toLowerCase().includes(q) ||
-        c.category.toLowerCase().includes(q) ||
-        c.description.toLowerCase().includes(q);
-      return catMatch && textMatch;
-    });
-  }, [compSearch, activeCategory]);
+  const filteredComponents = useMemo(
+    () => searchComponentDefinitions(compSearch, activeCategory),
+    [compSearch, activeCategory]
+  );
 
   async function handleAssetFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
