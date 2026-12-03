@@ -1,4 +1,10 @@
-import { canAcceptChildren, findElementById, isDescendant, type DropPosition } from './treeOps.ts';
+import {
+  canAcceptChildren,
+  findElementById,
+  findParentAndIndex,
+  isDescendant,
+  type DropPosition,
+} from './treeOps.ts';
 import type { ElementType, SiteElement } from '../types/siteforge.ts';
 
 export interface CanvasDropHint {
@@ -41,4 +47,39 @@ export function formatDropIndicatorLabel(position: DropPosition, targetName: str
   if (position === 'inside') return `Drop inside ${targetName}`;
   if (position === 'before') return `Insert before ${targetName}`;
   return `Insert after ${targetName}`;
+}
+
+export function resolveParentSelection(
+  tree: SiteElement[],
+  currentId: string | null
+): string | null {
+  if (!currentId) return null;
+  const info = findParentAndIndex(tree, currentId);
+  return info?.parent?.id ?? null;
+}
+
+export function resolveNextSelectionAfterDelete(
+  tree: SiteElement[],
+  deletedId: string,
+  currentSelectedId: string | null
+): string | null {
+  if (!currentSelectedId) return null;
+  if (currentSelectedId !== deletedId) {
+    const deletedNode = findElementById(tree, deletedId);
+    if (deletedNode && isDescendant(deletedNode, currentSelectedId)) {
+      const info = findParentAndIndex(tree, deletedId);
+      return info?.parent?.id ?? null;
+    }
+    return currentSelectedId;
+  }
+
+  const info = findParentAndIndex(tree, deletedId);
+  if (!info) return null;
+  if (info.index + 1 < info.list.length) {
+    return info.list[info.index + 1].id;
+  }
+  if (info.index - 1 >= 0) {
+    return info.list[info.index - 1].id;
+  }
+  return info.parent?.id ?? null;
 }

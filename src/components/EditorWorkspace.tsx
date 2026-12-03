@@ -39,6 +39,7 @@ import {
   replaceHistoryPresent,
   undoHistory,
 } from '../engine/history.ts';
+import { resolveNextSelectionAfterDelete } from '../engine/canvasInteraction.ts';
 import {
   addPageToProject,
   deletePageFromProject,
@@ -507,8 +508,13 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
                 updateActivePageElements((els) => reorderElementSibling(els, id, dir))
               }
               onDeleteElement={(id) => {
+                const nextSel = resolveNextSelectionAfterDelete(
+                  activePage.elements,
+                  id,
+                  selectedId
+                );
                 updateActivePageElements((els) => deleteElementById(els, id));
-                if (selectedId === id) setSelectedId(null);
+                setSelectedId(nextSel);
               }}
               onSwitchPage={(pageId) => {
                 setActivePageId(pageId);
@@ -615,8 +621,13 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
                 if (newDupId) setSelectedId(newDupId);
               }}
               onDeleteElement={(id) => {
+                const nextSel = resolveNextSelectionAfterDelete(
+                  activePage.elements,
+                  id,
+                  selectedId
+                );
                 updateActivePageElements((els) => deleteElementById(els, id));
-                if (selectedId === id) setSelectedId(null);
+                setSelectedId(nextSel);
               }}
               onReorderElement={(id, dir) =>
                 updateActivePageElements((els) => reorderElementSibling(els, id, dir))

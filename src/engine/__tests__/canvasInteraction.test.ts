@@ -4,6 +4,8 @@ import {
   computeCanvasDropPosition,
   formatDropIndicatorLabel,
   resolveCanvasDropHint,
+  resolveNextSelectionAfterDelete,
+  resolveParentSelection,
 } from '../canvasInteraction.ts';
 import type { SiteElement } from '../../types/siteforge.ts';
 
@@ -43,5 +45,20 @@ describe('canvasInteraction', () => {
     const hint = resolveCanvasDropHint(tree, 'sec-1', sibling, 0.5);
     assert.deepEqual(hint, { targetId: 'sec-2', position: 'inside' });
     assert.equal(formatDropIndicatorLabel('inside', 'Hero'), 'Drop inside Hero');
+  });
+
+  it('resolves parent selection and next sibling/parent selection after delete', () => {
+    const c1 = node('c1', 'paragraph');
+    const c2 = node('c2', 'paragraph');
+    const parent = node('sec-1', 'section', [c1, c2]);
+    const tree = [parent];
+
+    assert.equal(resolveParentSelection(tree, 'c1'), 'sec-1');
+    assert.equal(resolveParentSelection(tree, 'sec-1'), null);
+
+    assert.equal(resolveNextSelectionAfterDelete(tree, 'c1', 'c1'), 'c2');
+    assert.equal(resolveNextSelectionAfterDelete(tree, 'c2', 'c2'), 'c1');
+    assert.equal(resolveNextSelectionAfterDelete([node('sec-only', 'section', [c1])], 'c1', 'c1'), 'sec-only');
+    assert.equal(resolveNextSelectionAfterDelete(tree, 'sec-1', 'c1'), null);
   });
 });
