@@ -16,6 +16,7 @@ import {
 import {
   formatDropIndicatorLabel,
   resolveCanvasDropHint,
+  resolveParentSelection,
   type CanvasDropHint,
 } from '../engine/canvasInteraction.ts';
 import { sanitizeUrl } from '../engine/codeGenerator.ts';
@@ -227,11 +228,20 @@ export const VisualCanvas: React.FC<VisualCanvasProps> = ({
       .join(' ');
 
     const commonProps = {
+      'data-sf-element-id': el.id,
+      tabIndex: isEditing ? undefined : 0,
       draggable: !el.locked && !isEditing,
       onClick: (e: React.MouseEvent) => {
         e.stopPropagation();
         setContextMenu(null);
         onSelectElement(el.id);
+      },
+      onKeyDown: (e: React.KeyboardEvent) => {
+        if (isEditing) return;
+        if (e.key === 'Escape') {
+          e.stopPropagation();
+          onSelectElement(resolveParentSelection(page.elements, el.id));
+        }
       },
       onDoubleClick: (e: React.MouseEvent) => {
         e.stopPropagation();
