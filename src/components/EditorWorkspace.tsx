@@ -41,6 +41,7 @@ import {
 } from '../engine/history.ts';
 import { resolveNextSelectionAfterDelete } from '../engine/canvasInteraction.ts';
 import { sanitizeLayoutStylePatch, validateContainerNesting } from '../engine/layoutConstraints.ts';
+import { normalizeProjectBreakpoints } from '../engine/responsiveBreakpoints.ts';
 import {
   addPageToProject,
   deletePageFromProject,
@@ -719,7 +720,10 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
           onClose={() => setSettingsOpen(false)}
           onUpdateSettings={onUpdateSettings}
           onUpdateProjectBreakpoints={(bp) =>
-            commitChange((prev) => ({ ...prev, breakpoints: bp }))
+            commitChange((prev) => ({
+              ...prev,
+              breakpoints: normalizeProjectBreakpoints(bp, prev.breakpoints),
+            }))
           }
           onCreateBackup={async () => {
             const startedRevision = autosaveRevisionRef.current;
