@@ -14,11 +14,16 @@ import {
   Trash2,
 } from 'lucide-react';
 import {
-  canAcceptChildren,
+  formatDropIndicatorLabel,
+  resolveCanvasDropHint,
+  type CanvasDropHint,
+} from '../engine/canvasInteraction.ts';
+import { sanitizeUrl } from '../engine/codeGenerator.ts';
+import {
   DropPosition,
+  findElementById,
   resolveEffectiveStyle,
 } from '../engine/treeOps.ts';
-import { sanitizeUrl } from '../engine/codeGenerator.ts';
 import {
   Breakpoint,
   ElementStyle,
@@ -82,9 +87,7 @@ export const VisualCanvas: React.FC<VisualCanvasProps> = ({
   onSaveAsComponent,
 }) => {
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [dropHint, setDropHint] = useState<{ targetId: string; position: DropPosition } | null>(
-    null
-  );
+  const [dropHint, setDropHint] = useState<CanvasDropHint | null>(null);
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
   const [zoom, setZoom] = useState<number>(100);
   const dragSourceIdRef = useRef<string | null>(null);
@@ -112,23 +115,25 @@ export const VisualCanvas: React.FC<VisualCanvasProps> = ({
     [project.theme]
   );
 
-  function computeDropPosition(
+  function computeDropHint(
     e: React.DragEvent,
     el: SiteElement
-  ): DropPosition {
+  ): CanvasDropHint | null {
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
     const relY = (e.clientY - rect.top) / Math.max(rect.height, 1);
-    if (canAcceptChildren(el.type) && relY > 0.25 && relY < 0.75) {
-      return 'inside';
-    }
-    return relY < 0.5 ? 'before' : 'after';
+    return resolveCanvasDropHint(page.elements, dragSourceIdRef.current, el, relY);
   }
 
   function handleElementDrop(e: React.DragEvent, targetEl: SiteElement) {
     e.preventDefault();
     e.stopPropagation();
-    const pos = computeDropPosition(e, targetEl);
+    const hint = computeDropHint(e, targetEl);
     setDropHint(null);
+    if (!hint) {
+      dragSourceIdRef.current = null;
+      return;
+    }
+    const pos = hint.position;
 
     const compId = e.dataTransfer.getData('application/x-siteforge-component');
     if (compId) {
@@ -249,10 +254,15 @@ export const VisualCanvas: React.FC<VisualCanvasProps> = ({
       onDragOver: (e: React.DragEvent) => {
         e.preventDefault();
         e.stopPropagation();
-        const pos = computeDropPosition(e, el);
+        const nextHint = computeDropHint(e, el);
         setDropHint((prev) =>
-          prev?.targetId === el.id && prev.position === pos ? prev : { targetId: el.id, position: pos }
+          prev?.targetId === nextHint?.targetId && prev?.position === nextHint?.position
+            ? prev
+            : nextHint
         );
+      },
+      onDragLeave: () => {
+        setDropHint((prev) => (prev?.targetId === el.id ? null : prev));
       },
       onDrop: (e: React.DragEvent) => handleElementDrop(e, el),
     };
@@ -575,8 +585,18 @@ export const VisualCanvas: React.FC<VisualCanvasProps> = ({
               onDropCustomComponent(customId, null, 'after');
             }
           }}
-          className="min-h-[780px] rounded-xl border border-[#DDD5EA] shadow-sm transition-all duration-200 overflow-visible"
+          className="min-h-[780px] rounded-xl border border-[#DDD5EA] shadow-sm transition-all duration-200 overflow-visible relative"
         >
+          {dropHint && (
+            <div className="pointer-events-none sticky top-2 z-40 flex justify-center">
+              <span className="px-2.5 py-1 rounded-full bg-[#BE185D] text-white text-[11px] font-semibold shadow-sm">
+                {formatDropIndicatorLabel(
+                  dropHint.position,
+                  findElementById(page.elements, dropHint.targetId)?.name || 'Element'
+                )}
+              </span>
+            </div>
+          )}
           {page.customHtmlOverride && (
             <div className="bg-[#FDF2F8] border-b border-[#FBCFE8] px-4 py-2 text-xs text-[#9D174D] flex items-center justify-between">
               <span>
