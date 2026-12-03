@@ -19,6 +19,7 @@ import {
   resolveParentSelection,
   type CanvasDropHint,
 } from '../engine/canvasInteraction.ts';
+import { snapToGridPx } from '../engine/canvasGuides.ts';
 import { sanitizeUrl } from '../engine/codeGenerator.ts';
 import {
   DropPosition,
@@ -171,8 +172,14 @@ export const VisualCanvas: React.FC<VisualCanvasProps> = ({
     const startRect = host.getBoundingClientRect();
 
     function onMove(ev: MouseEvent) {
-      const nextH = Math.max(40, Math.round(startRect.height + (ev.clientY - startY)));
-      const nextW = Math.max(80, Math.round(startRect.width + (ev.clientX - startX)));
+      const nextH = Math.max(
+        40,
+        snapToGridPx(startRect.height + (ev.clientY - startY), 8, showOutlines)
+      );
+      const nextW = Math.max(
+        80,
+        snapToGridPx(startRect.width + (ev.clientX - startX), 8, showOutlines)
+      );
       if (axis === 'height') {
         onResizeElement(el.id, { height: `${nextH}px` });
       } else {

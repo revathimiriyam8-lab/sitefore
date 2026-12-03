@@ -74,6 +74,13 @@
   background-color: rgba(219, 39, 119, 0.05) !important;
 }
 
+.sf-guide-line {
+  position: absolute;
+  pointer-events: none;
+  background-color: rgba(219, 39, 119, 0.65);
+  z-index: 40;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
