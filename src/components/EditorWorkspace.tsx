@@ -40,6 +40,11 @@ import {
   undoHistory,
 } from '../engine/history.ts';
 import {
+  addPageToProject,
+  deletePageFromProject,
+  duplicatePageInProject,
+} from '../engine/multiPage.ts';
+import {
   cloneElementWithNewIds,
   createId,
   deleteElementById,
@@ -520,52 +525,26 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
                 setSelectedId(null);
               }}
               onCreatePage={(name) => {
-                const slug =
-                  name
-                    .toLowerCase()
-                    .trim()
-                    .replace(/[^a-z0-9]+/g, '-')
-                    .replace(/^-+|-+$/g, '') || `page-${project.pages.length + 1}`;
-                const uniqueSlug = project.pages.some((p) => p.slug === slug)
-                  ? `${slug}-${project.pages.length + 1}`
-                  : slug;
                 const hero = COMPONENT_LIBRARY.find((c) => c.id === 'section')!.create();
-                const newPage: SitePage = {
-                  id: createId('pg'),
-                  name,
-                  slug: uniqueSlug,
-                  title: `${name} — ${project.name}`,
-                  description: `${name} page for ${project.name}`,
-                  elements: [hero],
-                };
-                commitChange((prev) => ({ ...prev, pages: [...prev.pages, newPage] }));
+                const { project: nextProject, page: newPage } = addPageToProject(project, name, [hero]);
+                commitChange(() => nextProject);
                 setActivePageId(newPage.id);
                 setSelectedId(null);
-                onNotify(`Created page "${name}"`);
+                onNotify(`Created page "${newPage.name}"`);
               }}
               onDuplicatePage={(pageId) => {
-                const target = project.pages.find((p) => p.id === pageId);
-                if (!target) return;
-                const copy: SitePage = {
-                  ...target,
-                  id: createId('pg'),
-                  name: `${target.name} Copy`,
-                  slug: `${target.slug}-copy-${Date.now().toString(36).slice(-3)}`,
-                  elements: target.elements.map(cloneElementWithNewIds),
-                };
-                commitChange((prev) => ({ ...prev, pages: [...prev.pages, copy] }));
+                const { project: nextProject, page: copy } = duplicatePageInProject(project, pageId);
+                if (!copy) return;
+                commitChange(() => nextProject);
                 setActivePageId(copy.id);
-                onNotify(`Duplicated page "${target.name}"`);
+                onNotify(`Duplicated page "${copy.name.replace(/ Copy$/, '')}"`);
               }}
               onDeletePage={(pageId) => {
                 if (project.pages.length <= 1) return;
-                const remaining = project.pages.filter((p) => p.id !== pageId);
-                commitChange((prev) => ({
-                  ...prev,
-                  pages: prev.pages.filter((p) => p.id !== pageId),
-                }));
+                const nextProject = deletePageFromProject(project, pageId);
+                commitChange(() => nextProject);
                 if (activePageId === pageId) {
-                  setActivePageId(remaining[0].id);
+                  setActivePageId(nextProject.pages[0].id);
                   setSelectedId(null);
                 }
               }}
