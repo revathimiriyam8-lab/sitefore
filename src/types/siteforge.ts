@@ -255,6 +255,20 @@ export interface ComponentRegistryEntry {
   create: () => SiteElement;
 }
 
+export type InspectorPanelId =
+  | 'layout'
+  | 'typography'
+  | 'spacing'
+  | 'appearance'
+  | 'background'
+  | 'states';
+
+export interface InspectorPanelDescriptor {
+  id: InspectorPanelId;
+  title: string;
+  supportsResponsive: boolean;
+}
+
 export interface WebsiteTemplate {
   id: string;
   name: string;
