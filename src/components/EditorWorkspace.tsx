@@ -44,6 +44,7 @@ import {
   deletePageFromProject,
   duplicatePageInProject,
 } from '../engine/multiPage.ts';
+import { isEditableTarget, resolveShortcutAction } from '../engine/shortcuts.ts';
 import { createSymbolFromElement, instantiateSymbol } from '../engine/symbols.ts';
 import {
   deleteElementById,
@@ -182,26 +183,22 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
     };
   }, [autosave, settings.autoSave, handleSave]);
 
-  // Keyboard shortcuts (Undo, Redo, Save, Delete)
+  // Keyboard shortcuts (Undo, Redo, Save)
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       const target = e.target as HTMLElement | null;
-      const isInput =
-        target &&
-        (target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.tagName === 'SELECT' ||
-          target.isContentEditable);
+      const action = resolveShortcutAction(e, isEditableTarget(target));
+      if (!action) return;
 
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
+      if (action === 'save') {
         e.preventDefault();
         handleSave(false);
-        return;
-      }
-      if (!isInput && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
+      } else if (action === 'undo') {
         e.preventDefault();
-        if (e.shiftKey) handleRedo();
-        else handleUndo();
+        handleUndo();
+      } else if (action === 'redo') {
+        e.preventDefault();
+        handleRedo();
       }
     }
     window.addEventListener('keydown', onKeyDown);
