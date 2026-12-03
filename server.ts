@@ -12,6 +12,17 @@ import {
 } from './src/engine/codeGenerator.ts';
 import { collectElementImages, countTreeElements } from './src/engine/treeOps.ts';
 import { isValidSiteProject } from './src/engine/treeValidation.ts';
+import {
+  ALLOWED_IMAGE_EXTS,
+  getProjectPaths as resolveProjectPaths,
+  MIME_BY_EXT,
+  resolveConfined,
+  SAFE_FILE_RE,
+  SLUG_RE,
+  slugify,
+  validateFilename,
+  validateSlug,
+} from './src/server/pathSecurity.ts';
 import { WEBSITE_TEMPLATES } from './src/data/templates.ts';
 import { ProjectAsset, ProjectBackup, ProjectSummary, SiteProject } from './src/types/siteforge.ts';
 
@@ -20,67 +31,14 @@ const ROOT_DIR = process.cwd();
 const PROJECTS_DIR = path.resolve(ROOT_DIR, 'SiteForgeProjects');
 const BUILTIN_IMAGES_DIR = path.resolve(ROOT_DIR, 'src', 'assets', 'images');
 
-const SLUG_RE = /^[a-zA-Z0-9_-]{1,64}$/;
-const SAFE_FILE_RE = /^[a-zA-Z0-9._-]{1,120}$/;
-const ALLOWED_IMAGE_EXTS = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif']);
-const MIME_BY_EXT: Record<string, string> = {
-  '.png': 'image/png',
-  '.jpg': 'image/jpeg',
-  '.jpeg': 'image/jpeg',
-  '.webp': 'image/webp',
-  '.gif': 'image/gif',
-};
-
 function ensureDir(dirPath: string) {
   if (!fs.existsSync(dirPath)) {
     fs.mkdirSync(dirPath, { recursive: true });
   }
 }
 
-function resolveConfined(baseDir: string, ...segments: string[]): string {
-  const normalizedBase = path.resolve(baseDir);
-  const resolved = path.resolve(normalizedBase, ...segments);
-  if (!resolved.startsWith(normalizedBase + path.sep)) {
-    throw new Error('Invalid file path');
-  }
-  return resolved;
-}
-
-function slugify(input: string): string {
-  const cleaned = input
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 48);
-  return cleaned || `project-${Date.now().toString(36)}`;
-}
-
-function validateSlug(slug: string): string {
-  if (!slug || !SLUG_RE.test(slug) || slug.includes('..')) {
-    throw new Error('Invalid project identifier');
-  }
-  return slug;
-}
-
-function validateFilename(filename: string): string {
-  if (!filename || !SAFE_FILE_RE.test(filename) || filename.includes('..') || filename.startsWith('.')) {
-    throw new Error('Invalid filename');
-  }
-  return filename;
-}
-
 function getProjectPaths(slug: string) {
-  const validSlug = validateSlug(slug);
-  const dir = resolveConfined(PROJECTS_DIR, validSlug);
-  return {
-    slug: validSlug,
-    dir,
-    jsonFile: resolveConfined(dir, 'project.json'),
-    assetsDir: resolveConfined(dir, 'assets'),
-    backupsDir: resolveConfined(dir, 'backups'),
-    exportsDir: resolveConfined(dir, 'exports'),
-  };
+  return resolveProjectPaths(PROJECTS_DIR, slug);
 }
 
 function isValidProjectShape(data: unknown): data is SiteProject {
