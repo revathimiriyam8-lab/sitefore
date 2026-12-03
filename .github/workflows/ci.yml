@@ -37,3 +37,6 @@ jobs:
 
       - name: Run production build
         run: npm run build
+
+      - name: Report bundle sizes
+        run: npm run build:report

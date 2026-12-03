@@ -14,7 +14,8 @@
     "test": "node --import tsx --test \"src/**/*.test.ts\"",
     "audit:deps": "npm audit --audit-level=high",
     "audit:secrets": "tsx scripts/security-check.ts",
-    "check:standards": "tsx scripts/check-standards.ts"
+    "check:standards": "tsx scripts/check-standards.ts",
+    "build:report": "tsx scripts/report-bundle-size.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
