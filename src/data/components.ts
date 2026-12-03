@@ -130,7 +130,7 @@ export const COMPONENT_CATEGORIES: ComponentCategory[] = [
 
 export function makeHeading(
   text = 'Crafted for clarity and speed',
-  tag: 'h1' | 'h2' | 'h3' = 'h2',
+  tag: 'h1' | 'h2' | 'h3' | 'h4' = 'h2',
   size = '36px'
 ): SiteElement {
   return {
