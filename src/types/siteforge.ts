@@ -111,12 +111,21 @@ export interface SiteElement {
   locked?: boolean;
 }
 
+export interface PageSeoMetadata {
+  canonicalUrl?: string;
+  ogTitle?: string;
+  ogDescription?: string;
+  ogImage?: string;
+  noIndex?: boolean;
+}
+
 export interface SitePage {
   id: string;
   name: string;
   slug: string;
   title: string;
   description: string;
+  seo?: PageSeoMetadata;
   elements: SiteElement[];
   customHtmlOverride?: string | null;
   customCss?: string;
