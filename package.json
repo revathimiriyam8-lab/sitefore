@@ -13,7 +13,8 @@
     "typecheck": "tsc --noEmit --strict",
     "test": "node --import tsx --test \"src/**/*.test.ts\"",
     "audit:deps": "npm audit --audit-level=high",
-    "audit:secrets": "tsx scripts/security-check.ts"
+    "audit:secrets": "tsx scripts/security-check.ts",
+    "check:standards": "tsx scripts/check-standards.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
