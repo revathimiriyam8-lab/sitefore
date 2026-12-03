@@ -322,3 +322,11 @@ export interface ShortcutBinding {
   allowInInput?: boolean;
   label: string;
 }
+
+export type InteractionStyleState = 'default' | 'hover' | 'focus' | 'active';
+
+export interface ElementStateStyles {
+  hover?: Partial<ElementStyle>;
+  focus?: Partial<ElementStyle>;
+  active?: Partial<ElementStyle>;
+}
