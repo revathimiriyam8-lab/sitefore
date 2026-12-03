@@ -13,13 +13,13 @@ import {
   Tablet,
   Trash2,
 } from 'lucide-react';
+import { computeResizedDimensions, type ResizeAxis } from '../engine/canvasGeometry.ts';
 import {
   formatDropIndicatorLabel,
   resolveCanvasDropHint,
   resolveParentSelection,
   type CanvasDropHint,
 } from '../engine/canvasInteraction.ts';
-import { snapToGridPx } from '../engine/canvasGuides.ts';
 import { sanitizeUrl } from '../engine/codeGenerator.ts';
 import {
   DropPosition,
@@ -160,7 +160,7 @@ export const VisualCanvas: React.FC<VisualCanvasProps> = ({
   function startResize(
     e: React.MouseEvent,
     el: SiteElement,
-    axis: 'height' | 'both'
+    axis: ResizeAxis
   ) {
     e.preventDefault();
     e.stopPropagation();
@@ -172,19 +172,18 @@ export const VisualCanvas: React.FC<VisualCanvasProps> = ({
     const startRect = host.getBoundingClientRect();
 
     function onMove(ev: MouseEvent) {
-      const nextH = Math.max(
-        40,
-        snapToGridPx(startRect.height + (ev.clientY - startY), 8, showOutlines)
+      const { stylePatch } = computeResizedDimensions(
+        startRect.width,
+        startRect.height,
+        ev.clientX - startX,
+        ev.clientY - startY,
+        {
+          axis,
+          preserveAspect: ev.shiftKey,
+          snapGrid: showOutlines,
+        }
       );
-      const nextW = Math.max(
-        80,
-        snapToGridPx(startRect.width + (ev.clientX - startX), 8, showOutlines)
-      );
-      if (axis === 'height') {
-        onResizeElement(el.id, { height: `${nextH}px` });
-      } else {
-        onResizeElement(el.id, { width: `${nextW}px`, height: `${nextH}px` });
-      }
+      onResizeElement(el.id, stylePatch);
     }
 
     function onUp() {
@@ -337,11 +336,25 @@ export const VisualCanvas: React.FC<VisualCanvasProps> = ({
 
     const resizeHandle =
       isSelected && !el.locked && RESIZABLE_TYPES.has(el.type) ? (
-        <div
-          title="Drag to resize"
-          onMouseDown={(e) => startResize(e, el, el.type === 'image' ? 'height' : 'both')}
-          className="absolute bottom-0 right-0 w-3.5 h-3.5 bg-[#DB2777] border-2 border-white rounded-tl cursor-nwse-resize z-30"
-        />
+        <>
+          {el.type !== 'image' && (
+            <div
+              title="Drag right edge to resize width"
+              onMouseDown={(e) => startResize(e, el, 'width')}
+              className="absolute top-1/2 -right-1.5 -translate-y-1/2 w-2.5 h-7 bg-[#6D28D9] border border-white rounded-full cursor-ew-resize z-30"
+            />
+          )}
+          <div
+            title="Drag bottom edge to resize height"
+            onMouseDown={(e) => startResize(e, el, 'height')}
+            className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-7 h-2.5 bg-[#6D28D9] border border-white rounded-full cursor-ns-resize z-30"
+          />
+          <div
+            title="Drag corner to resize (hold Shift to lock aspect ratio)"
+            onMouseDown={(e) => startResize(e, el, el.type === 'image' ? 'height' : 'both')}
+            className="absolute bottom-0 right-0 w-3.5 h-3.5 bg-[#DB2777] border-2 border-white rounded-tl cursor-nwse-resize z-30"
+          />
+        </>
       ) : null;
 
     // 1. Navbar
