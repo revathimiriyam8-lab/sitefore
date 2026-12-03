@@ -11,6 +11,7 @@ import {
   generateProjectJs,
 } from './src/engine/codeGenerator.ts';
 import { toApiErrorPayload } from './src/engine/apiErrors.ts';
+import { migrateProject } from './src/engine/migrations.ts';
 import { collectElementImages, countTreeElements } from './src/engine/treeOps.ts';
 import { isValidSiteProject } from './src/engine/treeValidation.ts';
 import { parseRuntimeConfig } from './src/server/envConfig.ts';
@@ -69,7 +70,7 @@ function readProjectFromDisk(slug: string): SiteProject | null {
   const raw = fs.readFileSync(paths.jsonFile, 'utf-8');
   const parsed = JSON.parse(raw);
   if (!isValidProjectShape(parsed)) return null;
-  return parsed;
+  return migrateProject(parsed);
 }
 
 function listProjectBackups(slug: string): ProjectBackup[] {
@@ -203,14 +204,12 @@ async function startServer() {
         slug = `${baseSlug}-${suffix++}`;
       }
       const now = new Date().toISOString();
-      const imported: SiteProject = {
+      const imported: SiteProject = migrateProject({
         ...incoming,
         slug,
         createdAt: incoming.createdAt || now,
         updatedAt: now,
-        assets: Array.isArray(incoming.assets) ? incoming.assets : [],
-        customComponents: Array.isArray(incoming.customComponents) ? incoming.customComponents : [],
-      };
+      });
       writeProjectToDisk(imported);
       res.status(201).json({ project: imported });
     } catch (err) {
@@ -357,10 +356,11 @@ async function startServer() {
       const backupPath = resolveConfined(paths.backupsDir, filename);
       if (!fs.existsSync(backupPath)) return res.status(404).json({ error: 'Backup not found' });
 
-      const restored = JSON.parse(fs.readFileSync(backupPath, 'utf-8'));
-      if (!isValidProjectShape(restored)) {
+      const parsedBackup = JSON.parse(fs.readFileSync(backupPath, 'utf-8'));
+      if (!isValidProjectShape(parsedBackup)) {
         return res.status(400).json({ error: 'Backup file is corrupted' });
       }
+      const restored = migrateProject(parsedBackup);
       restored.slug = paths.slug;
       restored.updatedAt = new Date().toISOString();
       writeProjectToDisk(restored);

@@ -165,6 +165,7 @@ export interface ProjectBreakpoints {
 }
 
 export interface SiteProject {
+  schemaVersion?: number;
   slug: string;
   name: string;
   description: string;
