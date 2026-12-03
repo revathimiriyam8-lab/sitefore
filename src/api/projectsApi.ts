@@ -1,9 +1,10 @@
+import { parseApiErrorMessage } from '../engine/apiErrors.ts';
 import { ProjectAsset, ProjectBackup, ProjectSummary, SiteProject } from '../types/siteforge.ts';
 
 async function handleJson<T>(res: Response): Promise<T> {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(data.error || `Request failed (${res.status})`);
+    throw new Error(parseApiErrorMessage(data, res.status));
   }
   return data as T;
 }
@@ -146,7 +147,7 @@ export async function downloadProjectZip(
   });
   if (!res.ok) {
     const errData = await res.json().catch(() => ({}));
-    throw new Error(errData.error || 'Export failed');
+    throw new Error(parseApiErrorMessage(errData, res.status));
   }
   const blob = await res.blob();
   const url = URL.createObjectURL(blob);
