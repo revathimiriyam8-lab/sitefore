@@ -239,3 +239,11 @@ export interface HistoryStack<T> {
   future: T[];
   limit: number;
 }
+
+export interface AutosaveState {
+  dirty: boolean;
+  saving: boolean;
+  revision: number;
+  lastSavedAt: string | null;
+  lastError: string | null;
+}

@@ -21,6 +21,16 @@ import {
 } from '../api/projectsApi.ts';
 import { COMPONENT_LIBRARY, makeImage } from '../data/components.ts';
 import {
+  createAutosaveState,
+  DEFAULT_AUTOSAVE_DEBOUNCE_MS,
+  formatAutosaveStatus,
+  markDocumentDirty,
+  markSaveFailed,
+  markSaveStarted,
+  markSaveSucceeded,
+  shouldScheduleAutosave,
+} from '../engine/autosave.ts';
+import {
   canRedo,
   canUndo,
   createHistoryStack,
@@ -43,6 +53,7 @@ import {
   wrapElementInContainer,
 } from '../engine/treeOps.ts';
 import {
+  AutosaveState,
   Breakpoint,
   CustomComponent,
   EditorSettings,
@@ -93,12 +104,15 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
 
   const [leftWidth, setLeftWidth] = useState<number>(304);
   const [rightWidth, setRightWidth] = useState<number>(308);
-  const [dirty, setDirty] = useState<boolean>(false);
-  const [saving, setSaving] = useState<boolean>(false);
+  const [autosave, setAutosave] = useState<AutosaveState>(() =>
+    createAutosaveState(initialProject.updatedAt || null)
+  );
   const [exporting, setExporting] = useState<boolean>(false);
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
 
   const autoSaveTimerRef = useRef<number | null>(null);
+  const autosaveRevisionRef = useRef<number>(0);
+  autosaveRevisionRef.current = autosave.revision;
 
   const activePage: SitePage = useMemo(() => {
     return project.pages.find((p) => p.id === activePageId) || project.pages[0];
@@ -113,7 +127,7 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
     setHistoryState((prevStack) => {
       const next = updater(prevStack.present);
       if (next === prevStack.present) return prevStack;
-      setDirty(true);
+      setAutosave((prevSave) => markDocumentDirty(prevSave));
       return pushHistoryState(prevStack, { ...next, updatedAt: new Date().toISOString() });
     });
   }, []);
@@ -121,7 +135,7 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
   const handleUndo = useCallback(() => {
     setHistoryState((prevStack) => {
       if (!canUndo(prevStack)) return prevStack;
-      setDirty(true);
+      setAutosave((prevSave) => markDocumentDirty(prevSave));
       return undoHistory(prevStack);
     });
   }, []);
@@ -129,23 +143,24 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
   const handleRedo = useCallback(() => {
     setHistoryState((prevStack) => {
       if (!canRedo(prevStack)) return prevStack;
-      setDirty(true);
+      setAutosave((prevSave) => markDocumentDirty(prevSave));
       return redoHistory(prevStack);
     });
   }, []);
 
   const handleSave = useCallback(
     async (silent = false) => {
-      setSaving(true);
+      const startedRevision = autosaveRevisionRef.current;
+      setAutosave((prevSave) => markSaveStarted(prevSave).next);
       try {
         const res = await saveProject(project);
         setHistoryState((prevStack) => replaceHistoryPresent(prevStack, res.project));
-        setDirty(false);
+        setAutosave((prevSave) => markSaveSucceeded(prevSave, startedRevision, res.project.updatedAt));
         if (!silent) onNotify('Saved to local project.json');
       } catch (err) {
-        onNotify((err as Error).message, 'error');
-      } finally {
-        setSaving(false);
+        const message = (err as Error).message;
+        setAutosave((prevSave) => markSaveFailed(prevSave, message));
+        onNotify(message, 'error');
       }
     },
     [project, onNotify]
@@ -153,15 +168,15 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
 
   // Auto-save debounce when enabled
   useEffect(() => {
-    if (!dirty || !settings.autoSave) return;
+    if (!shouldScheduleAutosave(autosave, settings.autoSave)) return;
     if (autoSaveTimerRef.current) window.clearTimeout(autoSaveTimerRef.current);
     autoSaveTimerRef.current = window.setTimeout(() => {
       handleSave(true);
-    }, 1800);
+    }, DEFAULT_AUTOSAVE_DEBOUNCE_MS);
     return () => {
       if (autoSaveTimerRef.current) window.clearTimeout(autoSaveTimerRef.current);
     };
-  }, [dirty, settings.autoSave, handleSave]);
+  }, [autosave, settings.autoSave, handleSave]);
 
   // Keyboard shortcuts (Undo, Redo, Save, Delete)
   useEffect(() => {
@@ -307,8 +322,9 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
   async function handleExportZip() {
     setExporting(true);
     try {
+      const startedRevision = autosaveRevisionRef.current;
       await saveProject(project);
-      setDirty(false);
+      setAutosave((prevSave) => markSaveSucceeded(prevSave, startedRevision));
       await downloadProjectZip(project, settings.exportIncludeComments);
       onNotify('Exported standalone website ZIP archive');
     } catch (err) {
@@ -339,7 +355,7 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
           <button
             type="button"
             onClick={async () => {
-              if (dirty) await handleSave(true);
+              if (autosave.dirty) await handleSave(true);
               onBackToDashboard();
             }}
             className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-[#5D556E] hover:text-[#6D28D9] hover:bg-[#F3EEFE] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
@@ -355,7 +371,7 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
               {project.name}
             </span>
             <span className="text-[11px] text-[#7C738F] whitespace-nowrap hidden sm:inline">
-              {saving ? 'Saving...' : dirty ? 'Unsaved edits' : 'Saved'}
+              {formatAutosaveStatus(autosave)}
             </span>
           </div>
 
@@ -437,7 +453,7 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
 
           <button
             type="button"
-            disabled={saving}
+            disabled={autosave.saving}
             onClick={() => handleSave(false)}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-[#DDD5EA] bg-white hover:border-[#6D28D9] text-[#1F1B29] whitespace-nowrap cursor-pointer"
           >
@@ -719,8 +735,9 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
             commitChange((prev) => ({ ...prev, breakpoints: bp }))
           }
           onCreateBackup={async () => {
+            const startedRevision = autosaveRevisionRef.current;
             await saveProject(project);
-            setDirty(false);
+            setAutosave((prevSave) => markSaveSucceeded(prevSave, startedRevision));
             const res = await createProjectBackup(project.slug);
             setBackups(res.backups);
             onNotify('Created local backup snapshot');
@@ -731,7 +748,7 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
             setBackups(res.backups);
             setActivePageId(res.project.pages[0]?.id || '');
             setSelectedId(null);
-            setDirty(false);
+            setAutosave(createAutosaveState(res.project.updatedAt || null));
             onNotify(`Restored backup ${filename}`);
           }}
           onDownloadProjectJson={handleDownloadJson}
