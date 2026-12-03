@@ -232,3 +232,10 @@ export interface EditorDocumentState {
   selectedIds: string[];
   breakpoint: Breakpoint;
 }
+
+export interface HistoryStack<T> {
+  past: T[];
+  present: T;
+  future: T[];
+  limit: number;
+}
