@@ -1,0 +1,81 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-sans: "DM Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    color: #1F1B29;
+    background-color: #F6F4FA;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-display);
+  }
+}
+
+/* Subtle architectural dot grid for the SiteForge canvas workspace */
+.sf-canvas-backdrop {
+  background-color: #F4F1FA;
+  background-image: radial-gradient(#D8CEE8 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+/* Custom sleek lavender-gray scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #D5CCE6;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #B9A8D9;
+}
+
+/* Canvas interactive states */
+.sf-el-outline {
+  outline: 1px dashed rgba(109, 40, 217, 0.25);
+  outline-offset: -1px;
+}
+
+.sf-el-selected {
+  outline: 2px solid #6D28D9 !important;
+  outline-offset: -1px;
+}
+
+.sf-el-hover:hover {
+  outline: 1.5px solid rgba(109, 40, 217, 0.55);
+  outline-offset: -1px;
+}
+
+.sf-drop-before {
+  box-shadow: inset 0 3px 0 0 #DB2777 !important;
+}
+
+.sf-drop-after {
+  box-shadow: inset 0 -3px 0 0 #DB2777 !important;
+}
+
+.sf-drop-inside {
+  outline: 2px dashed #DB2777 !important;
+  background-color: rgba(219, 39, 119, 0.05) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
