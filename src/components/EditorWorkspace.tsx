@@ -44,9 +44,8 @@ import {
   deletePageFromProject,
   duplicatePageInProject,
 } from '../engine/multiPage.ts';
+import { createSymbolFromElement, instantiateSymbol } from '../engine/symbols.ts';
 import {
-  cloneElementWithNewIds,
-  createId,
   deleteElementById,
   DropPosition,
   duplicateElementById,
@@ -253,7 +252,7 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
     targetId: string | null = selectedId,
     pos: DropPosition = 'after'
   ) {
-    const cloned = cloneElementWithNewIds(custom.element);
+    const cloned = instantiateSymbol(custom);
     updateActivePageElements((els) => insertElementAt(els, targetId, pos, cloned));
     setSelectedId(cloned.id);
     setMode('design');
@@ -293,13 +292,7 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
   function handleSaveAsComponent(id: string) {
     const found = findElementById(activePage.elements, id);
     if (!found) return;
-    const saved: CustomComponent = {
-      id: createId('cmp'),
-      name: `${found.name} Block`,
-      category: 'Content',
-      createdAt: new Date().toISOString(),
-      element: cloneElementWithNewIds(found),
-    };
+    const saved = createSymbolFromElement(found);
     commitChange((prev) => ({
       ...prev,
       customComponents: [saved, ...prev.customComponents],
