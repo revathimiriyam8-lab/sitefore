@@ -11,6 +11,7 @@ import {
   generateProjectJs,
 } from './src/engine/codeGenerator.ts';
 import { collectElementImages, countTreeElements } from './src/engine/treeOps.ts';
+import { isValidSiteProject } from './src/engine/treeValidation.ts';
 import { WEBSITE_TEMPLATES } from './src/data/templates.ts';
 import { ProjectAsset, ProjectBackup, ProjectSummary, SiteProject } from './src/types/siteforge.ts';
 
@@ -83,16 +84,7 @@ function getProjectPaths(slug: string) {
 }
 
 function isValidProjectShape(data: unknown): data is SiteProject {
-  if (!data || typeof data !== 'object') return false;
-  const p = data as Partial<SiteProject>;
-  return (
-    typeof p.name === 'string' &&
-    p.name.trim().length > 0 &&
-    Array.isArray(p.pages) &&
-    p.pages.length > 0 &&
-    typeof p.theme === 'object' &&
-    p.theme !== null
-  );
+  return isValidSiteProject(data);
 }
 
 function writeProjectToDisk(project: SiteProject) {
