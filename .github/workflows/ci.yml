@@ -26,6 +26,9 @@ jobs:
       - name: Run TypeScript lint gate
         run: npm run lint
 
+      - name: Check formatting and import standards
+        run: npm run check:standards
+
       - name: Run strict typecheck
         run: npm run typecheck
 
