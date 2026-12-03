@@ -20,6 +20,7 @@ import {
   resolveParentSelection,
   type CanvasDropHint,
 } from '../engine/canvasInteraction.ts';
+import { hasBreakpointOverrides } from '../engine/responsiveBreakpoints.ts';
 import { sanitizeUrl } from '../engine/codeGenerator.ts';
 import {
   DropPosition,
@@ -290,6 +291,9 @@ export const VisualCanvas: React.FC<VisualCanvasProps> = ({
         className="absolute -top-7 left-0 z-30 flex items-center gap-0.5 bg-[#6D28D9] text-white rounded-t-md px-1.5 py-0.5 text-[10px] font-medium shadow-sm whitespace-nowrap select-none"
       >
         <span className="pr-1.5 font-semibold">{el.name}</span>
+        {hasBreakpointOverrides(el, breakpoint) && (
+          <span className="mr-1 px-1 rounded bg-white/20 text-[9px] uppercase">{breakpoint}</span>
+        )}
         {el.locked && <Lock className="w-2.5 h-2.5 mr-1 text-[#FBCFE8]" />}
         <button
           type="button"
