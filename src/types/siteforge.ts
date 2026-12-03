@@ -227,6 +227,26 @@ export interface ComponentDefinition {
   create: () => SiteElement;
 }
 
+export interface ComponentPropSchema {
+  key: string;
+  label: string;
+  kind: 'text' | 'url' | 'color' | 'select' | 'boolean';
+  options?: string[];
+  required?: boolean;
+}
+
+export interface ComponentRegistryEntry {
+  id: string;
+  type: ElementType;
+  category: ComponentCategory;
+  label: string;
+  description: string;
+  acceptsChildren: boolean;
+  allowedTags: string[];
+  propSchema: ComponentPropSchema[];
+  create: () => SiteElement;
+}
+
 export interface WebsiteTemplate {
   id: string;
   name: string;
