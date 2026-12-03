@@ -12,6 +12,7 @@ import {
   Unlock,
 } from 'lucide-react';
 import { GENERATED_IMAGES, makeFormField } from '../data/components.ts';
+import { hasBreakpointOverrides } from '../engine/responsiveBreakpoints.ts';
 import { createId, resolveEffectiveStyle } from '../engine/treeOps.ts';
 import {
   Breakpoint,
@@ -75,10 +76,7 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
   }
 
   const effective = resolveEffectiveStyle(selectedElement, breakpoint);
-  const hasResponsiveOverride =
-    breakpoint !== 'desktop' &&
-    !!selectedElement.responsiveStyles?.[breakpoint] &&
-    Object.keys(selectedElement.responsiveStyles[breakpoint] || {}).length > 0;
+  const hasResponsiveOverride = hasBreakpointOverrides(selectedElement, breakpoint);
 
   const isLocked = !!selectedElement.locked;
 
