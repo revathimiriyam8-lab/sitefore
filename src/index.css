@@ -70,6 +70,7 @@
 
 .sf-drop-inside {
   outline: 2px dashed #DB2777 !important;
+  outline-offset: -2px;
   background-color: rgba(219, 39, 119, 0.05) !important;
 }
 
