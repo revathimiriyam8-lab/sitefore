@@ -54,4 +54,18 @@ describe('componentRegistry', () => {
       assert.equal(entry.acceptsChildren, true);
     }
   });
+
+  it('provides reusable navigation and multi-column footer blocks', () => {
+    const navDef = getComponentDefinition('navbar-centered');
+    const footerDef = getComponentDefinition('footer-columns');
+    assert.ok(navDef && footerDef);
+
+    const nav = navDef.create();
+    assert.equal(nav.type, 'navbar');
+    assert.equal(nav.navItems?.length, 4);
+
+    const footer = footerDef.create();
+    assert.equal(footer.type, 'footer');
+    assert.equal(footer.children[0].children.length, 3);
+  });
 });
