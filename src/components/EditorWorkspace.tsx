@@ -21,6 +21,15 @@ import {
 } from '../api/projectsApi.ts';
 import { COMPONENT_LIBRARY, makeImage } from '../data/components.ts';
 import {
+  canRedo,
+  canUndo,
+  createHistoryStack,
+  pushHistoryState,
+  redoHistory,
+  replaceHistoryPresent,
+  undoHistory,
+} from '../engine/history.ts';
+import {
   cloneElementWithNewIds,
   createId,
   deleteElementById,
@@ -38,6 +47,7 @@ import {
   CustomComponent,
   EditorSettings,
   ElementStyle,
+  HistoryStack,
   ProjectBackup,
   SiteElement,
   SitePage,
@@ -69,10 +79,11 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
   onBackToDashboard,
   onNotify,
 }) => {
-  const [project, setProject] = useState<SiteProject>(initialProject);
+  const [historyState, setHistoryState] = useState<HistoryStack<SiteProject>>(() =>
+    createHistoryStack(initialProject)
+  );
+  const project = historyState.present;
   const [backups, setBackups] = useState<ProjectBackup[]>(initialBackups);
-  const [history, setHistory] = useState<SiteProject[]>([]);
-  const [future, setFuture] = useState<SiteProject[]>([]);
 
   const [activePageId, setActivePageId] = useState<string>(initialProject.pages[0]?.id || '');
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -99,44 +110,36 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
   }, [activePage, selectedId]);
 
   const commitChange = useCallback((updater: (prev: SiteProject) => SiteProject) => {
-    setProject((prev) => {
-      const next = updater(prev);
-      if (next === prev) return prev;
-      setHistory((h) => [...h.slice(-39), prev]);
-      setFuture([]);
+    setHistoryState((prevStack) => {
+      const next = updater(prevStack.present);
+      if (next === prevStack.present) return prevStack;
       setDirty(true);
-      return { ...next, updatedAt: new Date().toISOString() };
+      return pushHistoryState(prevStack, { ...next, updatedAt: new Date().toISOString() });
     });
   }, []);
 
   const handleUndo = useCallback(() => {
-    setHistory((h) => {
-      if (h.length === 0) return h;
-      const previous = h[h.length - 1];
-      setFuture((f) => [project, ...f.slice(0, 39)]);
-      setProject(previous);
+    setHistoryState((prevStack) => {
+      if (!canUndo(prevStack)) return prevStack;
       setDirty(true);
-      return h.slice(0, -1);
+      return undoHistory(prevStack);
     });
-  }, [project]);
+  }, []);
 
   const handleRedo = useCallback(() => {
-    setFuture((f) => {
-      if (f.length === 0) return f;
-      const nextState = f[0];
-      setHistory((h) => [...h.slice(-39), project]);
-      setProject(nextState);
+    setHistoryState((prevStack) => {
+      if (!canRedo(prevStack)) return prevStack;
       setDirty(true);
-      return f.slice(1);
+      return redoHistory(prevStack);
     });
-  }, [project]);
+  }, []);
 
   const handleSave = useCallback(
     async (silent = false) => {
       setSaving(true);
       try {
         const res = await saveProject(project);
-        setProject(res.project);
+        setHistoryState((prevStack) => replaceHistoryPresent(prevStack, res.project));
         setDirty(false);
         if (!silent) onNotify('Saved to local project.json');
       } catch (err) {
@@ -402,7 +405,7 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
           <div className="flex items-center gap-1">
             <button
               type="button"
-              disabled={history.length === 0}
+              disabled={!canUndo(historyState)}
               onClick={handleUndo}
               title="Undo (Ctrl/Cmd + Z)"
               className="p-1.5 rounded-md border border-[#E6E0F0] text-[#5D556E] hover:text-[#6D28D9] hover:border-[#C4B5FD] disabled:opacity-35 cursor-pointer"
@@ -411,7 +414,7 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
             </button>
             <button
               type="button"
-              disabled={future.length === 0}
+              disabled={!canRedo(historyState)}
               onClick={handleRedo}
               title="Redo (Ctrl/Cmd + Shift + Z)"
               className="p-1.5 rounded-md border border-[#E6E0F0] text-[#5D556E] hover:text-[#6D28D9] hover:border-[#C4B5FD] disabled:opacity-35 cursor-pointer"
@@ -558,17 +561,23 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
               }
               onUploadAsset={async (name, dataUrl) => {
                 const res = await uploadProjectAsset(project.slug, name, dataUrl);
-                setProject((prev) => ({ ...prev, assets: res.project.assets }));
+                setHistoryState((prev) =>
+                  replaceHistoryPresent(prev, { ...prev.present, assets: res.project.assets })
+                );
                 onNotify(`Uploaded asset "${res.asset.name}"`);
               }}
               onRenameAsset={async (filename, name) => {
                 const res = await renameProjectAsset(project.slug, filename, name);
-                setProject((prev) => ({ ...prev, assets: res.project.assets }));
+                setHistoryState((prev) =>
+                  replaceHistoryPresent(prev, { ...prev.present, assets: res.project.assets })
+                );
               }}
               onDeleteAsset={async (filename) => {
                 const res = await deleteProjectAsset(project.slug, filename);
                 if (res.project) {
-                  setProject((prev) => ({ ...prev, assets: res.project.assets }));
+                  setHistoryState((prev) =>
+                    replaceHistoryPresent(prev, { ...prev.present, assets: res.project.assets })
+                  );
                 }
                 onNotify('Deleted asset');
               }}
@@ -718,7 +727,7 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
           }}
           onRestoreBackup={async (filename) => {
             const res = await restoreProjectBackup(project.slug, filename);
-            setProject(res.project);
+            setHistoryState(createHistoryStack(res.project));
             setBackups(res.backups);
             setActivePageId(res.project.pages[0]?.id || '');
             setSelectedId(null);
