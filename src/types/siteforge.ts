@@ -225,3 +225,10 @@ export interface WebsiteTemplate {
   accentColor: string;
   createProject: (name: string, slug: string) => SiteProject;
 }
+
+export interface EditorDocumentState {
+  project: SiteProject;
+  activePageId: string;
+  selectedIds: string[];
+  breakpoint: Breakpoint;
+}
