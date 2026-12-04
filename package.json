@@ -15,7 +15,9 @@
     "audit:deps": "npm audit --audit-level=high",
     "audit:secrets": "tsx scripts/security-check.ts",
     "check:standards": "tsx scripts/check-standards.ts",
-    "build:report": "tsx scripts/report-bundle-size.ts"
+    "check:lockfile": "tsx scripts/check-lockfile.ts",
+    "build:report": "tsx scripts/report-bundle-size.ts",
+    "release:verify": "npm run check:standards && npm run check:lockfile && npm run audit:secrets && npm run lint && npm run typecheck && npm test && npm run build && npm run build:report"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
