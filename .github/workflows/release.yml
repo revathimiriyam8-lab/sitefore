@@ -1,0 +1,55 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  release-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run standards and security checks
+        run: |
+          npm run check:standards
+          npm run audit:secrets
+
+      - name: Run lint, typecheck, and tests
+        run: |
+          npm run lint
+          npm run typecheck
+          npm test
+
+      - name: Build production bundle and report
+        run: |
+          npm run build
+          npm run build:report
+
+      - name: Generate build checksums
+        run: |
+          cd dist
+          find . -type f | sort | xargs sha256sum > ../dist-checksums.txt
+
+      - name: Upload release bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: siteforge-release-dist
+          path: |
+            dist/
+            dist-checksums.txt
